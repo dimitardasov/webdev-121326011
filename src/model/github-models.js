@@ -36,6 +36,7 @@ function createGitHubModelsClient({
               body: JSON.stringify({
                 model: modelName,
                 messages: [{ role: 'user', content: prompt }],
+                response_format: { type: 'json_object' },
               }),
               signal: controller.signal,
             },
@@ -65,10 +66,20 @@ function createGitHubModelsClient({
           throw new ModelUnavailableError('provider returned no suggestion');
         }
 
+        let jsonText = generatedText.trim();
+        const fencedJson = jsonText.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+        if (fencedJson) jsonText = fencedJson[1].trim();
+
+        const firstBrace = jsonText.indexOf('{');
+        const lastBrace = jsonText.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          jsonText = jsonText.slice(firstBrace, lastBrace + 1);
+        }
+
         try {
-          return JSON.parse(generatedText);
+          return JSON.parse(jsonText);
         } catch (error) {
-          throw new ModelUnavailableError('model returned invalid JSON', { cause: error });
+          throw new ModelUnavailableError('provider returned invalid JSON', { cause: error });
         }
       } finally {
         clearTimeout(timeout);
