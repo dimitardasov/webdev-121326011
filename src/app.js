@@ -10,13 +10,6 @@ const { pageRoutes } = require('./routes/pages');
 const { suggestionRoutes } = require('./routes/suggestions');
 const healthData = require('./data/health');
 
-function createModelClient() {
-  if (process.env.MODEL_PROVIDER === 'github') {
-    return require('./model/github-models').createGitHubModelsClient();
-  }
-  return require('./model/gemini').createGeminiClient();
-}
-
 function createApp({
   auth = require('./services/auth').createAuthService({
     users: require('./data/users'),
@@ -28,7 +21,7 @@ function createApp({
     registrations: require('./data/registrations'),
   }),
   suggestions = require('./services/suggestions').createSuggestionService({
-    client: createModelClient(),
+    client: require('./model/gemini').createGeminiClient(),
   }),
   github = require('./auth/github').createGitHubAuth(globalThis.fetch),
   health = healthData,
@@ -93,4 +86,4 @@ function createApp({
   return app;
 }
 
-module.exports = { createApp, createModelClient };
+module.exports = { createApp };
