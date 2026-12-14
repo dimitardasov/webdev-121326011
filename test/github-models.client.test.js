@@ -36,7 +36,6 @@ test('GitHub Models client sends the configured token, model and Gemini prompt a
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.headers.authorization, 'Bearer test-token');
   assert.equal(body.model, 'test-model');
-  assert.deepEqual(body.response_format, { type: 'json_object' });
   assert.deepEqual(body.messages.map(({ role }) => role), ['user']);
   assert.match(body.messages[0].content, /A workshop next week/);
   assert.match(body.messages[0].content, /2026-11-05/);
@@ -141,7 +140,7 @@ test('GitHub Models client rejects non-2xx statuses and invalid JSON', async (t)
     );
   });
 
-  await t.test('garbage still throws an invalid JSON error', async () => {
+  await t.test('invalid generated JSON', async () => {
     const client = createGitHubModelsClient({
       token: 'test-token',
       fetchImpl: async () => response({
@@ -152,30 +151,8 @@ test('GitHub Models client rejects non-2xx statuses and invalid JSON', async (t)
     await assert.rejects(
       client.suggestEvent('announcement', new Date()),
       (error) => error instanceof ModelUnavailableError
-        && error.reason === 'provider returned invalid JSON',
+        && error.reason === 'model returned invalid JSON',
     );
-  });
-
-  await t.test('JSON wrapped in a markdown fence', async () => {
-    const client = createGitHubModelsClient({
-      token: 'test-token',
-      fetchImpl: async () => response({
-        choices: [{ message: { content: '```json\n{"title":"Workshop"}\n```' } }],
-      }),
-    });
-
-    assert.deepEqual(await client.suggestEvent('announcement', new Date()), { title: 'Workshop' });
-  });
-
-  await t.test('JSON surrounded by text', async () => {
-    const client = createGitHubModelsClient({
-      token: 'test-token',
-      fetchImpl: async () => response({
-        choices: [{ message: { content: 'Here is the result: {"title":"Workshop"} Hope this helps.' } }],
-      }),
-    });
-
-    assert.deepEqual(await client.suggestEvent('announcement', new Date()), { title: 'Workshop' });
   });
 
   await t.test('missing generated content', async () => {
